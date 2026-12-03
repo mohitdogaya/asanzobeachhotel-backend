@@ -44,20 +44,31 @@ app.use((error, _req, res, _next) => {
 });
 
 const port = Number(process.env.PORT || 4000);
-try {
-  await initializeDatabase();
-  await seedAdmin();
-  await seedHotelContent();
-  const server = app.listen(port, () => console.log(`Asanzo Beach Hotel API listening on port ${port}`));
-  const shutdown = async () => {
-    server.close(async () => {
-      await sequelize.close();
-      process.exit(0);
+
+async function startServer() {
+  try {
+    await initializeDatabase();
+    await seedAdmin();
+    await seedHotelContent();
+
+    const server = app.listen(port, () => {
+      console.log(`Asanzo Beach Hotel API listening on port ${port}`);
     });
-  };
-  process.on("SIGINT", shutdown);
-  process.on("SIGTERM", shutdown);
-} catch (error) {
-  console.error("Unable to start hotel API:", error.message);
-  process.exit(1);
+
+    const shutdown = async () => {
+      server.close(async () => {
+        await sequelize.close();
+        process.exit(0);
+      });
+    };
+    process.on("SIGINT", shutdown);
+    process.on("SIGTERM", shutdown);
+  } catch (error) {
+    console.error("Unable to start hotel API:", error.message);
+    process.exit(1);
+  }
 }
+
+// Hostinger's LiteSpeed launcher loads the configured entry point with
+// require(); avoid top-level await so this ESM entry can be loaded there.
+void startServer();
