@@ -1,6 +1,7 @@
 import { Op } from "sequelize";
 import { models } from "../models/index.js";
 import { getPublicMediaUrl, parseArray } from "../utils/media.js";
+import { discardUploadedFiles, removeUnreferencedUploadedImages } from "../utils/mediaCleanup.js";
 import { getPagination, paginationMeta, sendError, sendSuccess, toPlain } from "../utils/httpResponse.js";
 
 export async function createEditPost(req, res) {
@@ -9,23 +10,39 @@ export async function createEditPost(req, res) {
   const existing = id ? await models.BlogPost.findByPk(id) : null;
   if (id && !existing) return sendError(res, "Blog post not found", 404);
 
+  const previousImages = existing ? parseArray(existing.images) : [];
+  const requestedRemoval = parseArray(body.remove_images);
+  const retainedImages = previousImages.filter((image) => !requestedRemoval.includes(image));
   const uploadedImages = (req.files || []).map((file) => getPublicMediaUrl(req, file.filename));
   const values = {
     post_headline: String(body.post_headline || "").trim(),
     post_text: String(body.post_text || "").trim(),
     post_type: String(body.post_type || "public"),
     address: String(body.address || ""),
-    images: [...(existing ? parseArray(existing.images) : []), ...uploadedImages],
+    images: [...retainedImages, ...uploadedImages],
   };
-  if (!values.post_headline || !values.post_text) {
-    return sendError(res, "Post headline and text are required");
+  if (!values.post_headline || !values.post_text || values.images.length !== 1) {
+    await discardUploadedFiles(req.files);
+    return sendError(res, "Post headline, text, and exactly one image are required");
   }
 
   if (existing) {
-    await existing.update(values);
+    try {
+      await existing.update(values);
+    } catch (error) {
+      await discardUploadedFiles(req.files);
+      throw error;
+    }
+    await removeUnreferencedUploadedImages(req, previousImages.filter((image) => !retainedImages.includes(image)));
     return sendSuccess(res, toPlain(existing), "Blog post updated");
   }
-  const post = await models.BlogPost.create(values);
+  let post;
+  try {
+    post = await models.BlogPost.create(values);
+  } catch (error) {
+    await discardUploadedFiles(req.files);
+    throw error;
+  }
   return sendSuccess(res, toPlain(post), "Blog post created", 201);
 }
 

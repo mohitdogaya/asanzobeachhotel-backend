@@ -23,7 +23,7 @@ router.post("/updateGalleryImage/:id", requireAdmin, upload.single("image"), asy
 router.delete("/deleteGalleryImage/:id", requireAdmin, asyncHandler(galleryController.deleteGalleryImage));
 
 // Blog posts
-router.post("/createEditPost", requireAdmin, upload.array("images", 10), asyncHandler(blogController.createEditPost));
+router.post("/createEditPost", requireAdmin, upload.array("images", 1), asyncHandler(blogController.createEditPost));
 router.post("/getPostList", requireAdmin, asyncHandler(blogController.getPostList));
 router.post("/getPostDetail", requireAdmin, asyncHandler(blogController.getPostDetail));
 router.delete("/deletePost/:id", requireAdmin, asyncHandler(blogController.deletePost));
