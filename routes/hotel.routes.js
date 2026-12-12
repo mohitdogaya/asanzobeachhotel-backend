@@ -46,8 +46,13 @@ router.get("/public/contact-details", asyncHandler(hotelContactController.getHot
 // Room inventory
 router.get("/rooms", requireAdmin, asyncHandler(roomController.getRooms));
 router.get("/rooms/:id", requireAdmin, asyncHandler(roomController.getRoomById));
-router.post("/rooms", requireAdmin, upload.array("imageFiles", 10), asyncHandler(roomController.createRoom));
-router.put("/rooms/:id", requireAdmin, upload.array("imageFiles", 10), asyncHandler(roomController.updateRoom));
+const roomUploadFields = upload.fields([
+  { name: "imageFiles", maxCount: 10 },
+  { name: "bannerImageFile", maxCount: 1 },
+  { name: "detailImageFile", maxCount: 1 },
+]);
+router.post("/rooms", requireAdmin, roomUploadFields, asyncHandler(roomController.createRoom));
+router.put("/rooms/:id", requireAdmin, roomUploadFields, asyncHandler(roomController.updateRoom));
 router.delete("/rooms/:id", requireAdmin, asyncHandler(roomController.deleteRoom));
 router.get("/public/rooms", asyncHandler(roomController.getPublicRooms));
 

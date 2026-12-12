@@ -35,12 +35,14 @@ export async function removeUnreferencedUploadedImages(req, imageUrls) {
   if (!candidates.size) return;
 
   const [rooms, posts, galleryImages] = await Promise.all([
-    models.Room.findAll({ attributes: ["images"] }),
+    models.Room.findAll({ attributes: ["images", "bannerImage", "detailImage"] }),
     models.BlogPost.findAll({ attributes: ["images"] }),
     models.GalleryImage.findAll({ attributes: ["image"] }),
   ]);
 
-  for (const room of rooms) for (const image of parseArray(room.images)) candidates.delete(getUploadFilename(image, req));
+  for (const room of rooms) {
+    for (const image of [...parseArray(room.images), room.bannerImage, room.detailImage]) candidates.delete(getUploadFilename(image, req));
+  }
   for (const post of posts) for (const image of parseArray(post.images)) candidates.delete(getUploadFilename(image, req));
   for (const image of galleryImages) candidates.delete(getUploadFilename(image.image, req));
 

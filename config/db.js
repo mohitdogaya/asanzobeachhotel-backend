@@ -47,6 +47,16 @@ export async function initializeDatabase() {
     await sequelize.authenticate();
     await sequelize.sync();
   const queryInterface = sequelize.getQueryInterface();
+  const roomColumns = await queryInterface.describeTable("rooms");
+  const roomContentColumns = {
+    banner_title: { type: Sequelize.STRING(180), allowNull: true },
+    banner_text: { type: Sequelize.TEXT, allowNull: true },
+    banner_image: { type: Sequelize.TEXT, allowNull: true },
+    detail_image: { type: Sequelize.TEXT, allowNull: true },
+  };
+  for (const [column, definition] of Object.entries(roomContentColumns)) {
+    if (!roomColumns[column]) await queryInterface.addColumn("rooms", column, definition);
+  }
   const adminColumns = await queryInterface.describeTable("admins");
   for (const column of ["otp_hash", "otp_expires_at"]) {
     if (adminColumns[column]) await queryInterface.removeColumn("admins", column);
